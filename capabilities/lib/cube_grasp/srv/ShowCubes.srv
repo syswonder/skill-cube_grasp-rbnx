@@ -1,0 +1,10 @@
+# Turn the head to the calibration view and open a live window on the robot
+# desktop showing every cube's box and base-frame position. Returns at once.
+# Do not close the window during a grasp — the user watches the grasp in it.
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json

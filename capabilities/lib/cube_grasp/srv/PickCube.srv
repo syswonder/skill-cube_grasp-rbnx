@@ -1,0 +1,12 @@
+# Pick the cube up and hold it (approach → descend → close → lift).
+# To put it back at its original position afterwards, call place_cube with the
+# returned task_id. Picking again while already holding supersedes the
+# previous session.
+string task_id
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json

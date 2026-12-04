@@ -1,0 +1,10 @@
+# Read-only: list every cube on the table with base-frame position and
+# orientation. Requires the head to already be at the calibration view.
+string task_id   # optional; ignored when empty
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json

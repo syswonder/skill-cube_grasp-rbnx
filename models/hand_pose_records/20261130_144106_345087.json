@@ -1,0 +1,28 @@
+{
+  "axis_names": [
+    "thumb_cmc_pitch",
+    "thumb_cmc_yaw",
+    "index_mcp_pitch",
+    "middle_mcp_pitch",
+    "ring_mcp_pitch",
+    "pinky_mcp_pitch"
+  ],
+  "target_normalized": [
+    0.363921568627451,
+    0.7000000000000003,
+    0.383921568627451,
+    0.40392156862745104,
+    0.0039215686274509665,
+    0.0039215686274509665
+  ],
+  "feedback_normalized": [
+    0.3647058823529412,
+    0.7058823529411764,
+    0.3803921568627451,
+    0.40784313725490196,
+    0.0039215686274509665,
+    0.0039215686274509665
+  ],
+  "saved_local": "2026-11-30T14:41:06.345539+08:00",
+  "note": "Operator-selected candidate; grasp and feedback freshness not verified."
+}

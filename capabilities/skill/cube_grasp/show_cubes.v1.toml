@@ -1,0 +1,8 @@
+[contract]
+id      = "robonix/skill/cube_grasp/show_cubes"
+version = "1"
+kind    = "skill"
+idl     = "cube_grasp/srv/ShowCubes.srv"
+
+[mode]
+type = "rpc"

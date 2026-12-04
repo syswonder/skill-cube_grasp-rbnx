@@ -1,0 +1,9 @@
+[contract]
+id = "robonix/skill/cube_grasp/grasp"
+version = "1"
+kind = "skill"
+idl = "cube_grasp/srv/Grasp.srv"
+description = "Detect cubes on the table with the head camera and grasp one with the D1 arm and hand. To grasp, make ONE call with action=grasp_cube and leave task_id empty: the skill turns the head to its viewing pose, finds the cube, picks it up, puts it back where it was and retreats (real motion, typically well under a minute). To just find the cubes (e.g. 'open the camera and find the cubes'), call action=show_cubes: it turns the head to the viewing pose and opens a live window on the robot's desktop showing the camera image with every cube's position; the call returns at once with what the first image saw. IMPORTANT: never call hide_cubes before or during a grasp — the live view stays open through grasping and the user watches the grasp in it; only close it when the user asks to. Preconditions for either: exactly one cube on the table, people and objects clear of the arm. Other actions: detect is read-only and lists every cube with its position and rotation but needs the head already at the viewing pose; pick_cube picks and holds the cube (task_id empty), then place_cube puts it back using the task_id returned by pick_cube; auto_status queries a session; stop asks a running session not to dispatch further; auto_finish releases a finished pick-only session. Results: complete_unverified means every stage was dispatched and its arrival checked, but whether the cube was really held is not proven; unknown (blocked) means something failed and someone must inspect the robot before any further call, so report it and stop. Details, cube rotation, failure data and recovery: read_capability_doc for provider cube_grasp."
+
+[mode]
+type = "rpc"

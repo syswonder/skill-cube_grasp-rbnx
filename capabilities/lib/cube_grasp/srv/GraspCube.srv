@@ -1,0 +1,10 @@
+# One call: detect the cube, pick it up, put it back where it was, and retreat.
+# Request: task_id may be empty (one is generated and returned).
+string task_id
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json

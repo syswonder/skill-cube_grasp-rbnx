@@ -1,0 +1,10 @@
+# Put a previously picked cube back and retreat. Requires the task_id returned
+# by pick_cube; releases the device on completion.
+string task_id
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json

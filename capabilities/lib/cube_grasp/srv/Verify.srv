@@ -1,0 +1,12 @@
+# Read-only re-check: capture a new image and report whether a cube is present
+# near a base-frame position. A visual pass is not a grasp proof.
+string position_xy    # required: "x,y" in base-frame metres (full-width comma accepted)
+bool expect_present   # true = a cube should be there (after placing); false = it should be gone (after picking)
+string match_radius_m # optional match radius in metres; empty = 0.05
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json

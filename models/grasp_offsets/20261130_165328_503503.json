@@ -1,0 +1,41 @@
+{
+  "calibration_sha256": "96719d4a0e9b74c205e719d909c9171dc67c2e7307844f56188ebcc9f5c41547",
+  "detection": {
+    "class_id": 0,
+    "class_name": "red_cube",
+    "confidence": 0.9632688760757446,
+    "center_xy": [
+      384.4328918457031,
+      233.600830078125
+    ],
+    "corners_xy": [
+      [
+        358.2240295410156,
+        269.4960021972656
+      ],
+      [
+        418.0649108886719,
+        262.6569519042969
+      ],
+      [
+        410.6417541503906,
+        197.70562744140625
+      ],
+      [
+        350.8008728027344,
+        204.54470825195312
+      ]
+    ]
+  },
+  "detection_height_assumption_mm": 25,
+  "hover_above_reference_plane_mm": 100.0,
+  "initial_grasp_offset_w_mm": 70.0,
+  "initial_grasp_offset_a_mm": 15.0,
+  "base_xy_adjustment_mm": [
+    5.0,
+    15.0
+  ],
+  "base_z_adjustment_mm": -63.85241879146222,
+  "saved_local": "2026-11-30T16:53:28.503835+08:00",
+  "note": "Operator alignment adjustment; not independently verified grasp center."
+}

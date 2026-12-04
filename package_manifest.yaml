@@ -1,0 +1,28 @@
+manifestVersion: 1
+
+package:
+  name: robonix.skill.cube_grasp
+  version: 0.1.0
+  description: Cube grasp-and-place skill for the D1 EDU arm, hand and camera; six MCP tools, device access gated by D1_GRASP_LIVE.
+  tags: [skill, grasp, cube, manipulation, beingbeyond, d1_edu]
+  maintainers: ["Xhn <xiahaonan@tlaic.ac.cn>"]
+  license: MulanPSL-2.0
+
+build: bash scripts/build.sh
+start: bash scripts/start.sh
+
+capabilities:
+  - name: robonix/skill/cube_grasp/grasp_cube
+    transport: mcp
+  - name: robonix/skill/cube_grasp/pick_cube
+    transport: mcp
+  - name: robonix/skill/cube_grasp/place_cube
+    transport: mcp
+  - name: robonix/skill/cube_grasp/detect
+    transport: mcp
+  - name: robonix/skill/cube_grasp/verify
+    transport: mcp
+  - name: robonix/skill/cube_grasp/show_cubes
+    transport: mcp
+
+depends: []

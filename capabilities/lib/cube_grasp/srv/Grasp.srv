@@ -1,0 +1,11 @@
+# Explicit staged operation. Device motion remains opt-in and requires a trusted operator.
+string task_id
+string action
+string candidate_id
+---
+string task_id
+string stage
+string result
+string reason
+string candidate_id
+string detail_json
