@@ -13,9 +13,16 @@
 
 `handeye_calib.npz` 记录的平面即标定时的桌面；相机重新安装、桌面高度变化或换用其他标定文件后，两个 json 记录须在本机重新录制。
 
-## YOLO OBB 权重——个人模型，暂不放入包内
+## YOLO OBB 权重——随 Release 分发，构建时自动下载
 
-`best.pt`（YOLO-OBB 方块检测权重，约 113 MB）为个人模型，暂不放入本包：
+`best.pt`（YOLO-OBB 方块检测权重，约 113 MB）不进 git（`.gitignore` 排除，且超过
+GitHub 100 MB 推送限制），随本仓的 GitHub Release（tag `weights-v1`）分发：
 
-- 本包及组装产物只包含上面的标定/记录文件，不含权重；把包内容放进 git 仓库前，确认该仓库的 `.gitignore` 排除 `*.pt`，并检查 `git ls-files | grep -E '\.pt$'` 输出为空。
-- 运行时由实例配置 `yolo_python` / `yolo_worker`（或环境变量 `D1_YOLO_PYTHON` / `D1_YOLO_WORKER`）指向权重与推理环境在本机磁盘上的位置，默认在 `~/yolo_obb_demo/` 下。
+- `scripts/build.sh` 在构建时检查 `models/best.pt`，缺失则从 Release 下载，
+  并校验 SHA-256（`fd5b27fe…4d73`）；已存在的文件同样校验。换用其他权重时设
+  `D1_YOLO_WEIGHTS_URL` 指向对应 Release asset。
+- 运行时权重路径由实例配置 `yolo_weights`（环境变量 `D1_YOLO_WEIGHTS`）指定，
+  默认即本目录的 `best.pt`；worker 脚本已随包（`core/yolo_worker/`）。
+- 推理环境（ultralytics/torch）不随包分发：实例配置 `yolo_python`
+  （环境变量 `D1_YOLO_PYTHON`）指向本机装有 ultralytics 的 Python 解释器
+  （默认 `~/yolo_obb_demo/venv/bin/python`），设备默认 GPU 0（`D1_YOLO_DEVICE` 可覆盖）。

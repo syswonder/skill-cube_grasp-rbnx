@@ -142,7 +142,7 @@ description: Detect cubes with the head camera and grasp and place them with the
 - 头部反馈时间是程序取得反馈的时间；手部反馈可能是缓存的。
 - 技能加载时核对标定、对准偏移与手型记录的指纹，以及部署 URDF 的文件哈希和相机设备路径，不匹配即拒绝。
 
-前置环境：`D1_GRASP_LIVE=1`（设备总开关）、`D1_EDU_URDF`、`D1_CAMERA_DEVICE` 与部署一致；包内标定 `models/handeye_calib.npz` 及配套对准偏移、手型记录（可用配置或 `D1_EDU_CALIB` 等环境变量覆盖）；YOLO 推理环境默认在 `~/yolo_obb_demo/`（个人模型权重，不在包内，可用 `D1_YOLO_PYTHON` / `D1_YOLO_WORKER` 指定）；设备锁 `~/d1_edu_deploy/d1_grasp.lock`。
+前置环境：`D1_GRASP_LIVE=1`（设备总开关）、`D1_EDU_URDF`、`D1_CAMERA_DEVICE` 与部署一致；包内标定 `models/handeye_calib.npz` 及配套对准偏移、手型记录（可用配置或 `D1_EDU_CALIB` 等环境变量覆盖）；YOLO 权重由本包 build.sh 从 GitHub Release 下载到 `models/best.pt`（`D1_YOLO_WEIGHTS` 可覆盖），推理环境需装有 ultralytics（`D1_YOLO_PYTHON` 指定解释器，worker 与检测逻辑已随包 `core/yolo_worker/`）；设备锁 `~/d1_edu_deploy/d1_grasp.lock`。
 
 ## 分阶段人工确认流程（仅现场终端，不经 MCP 暴露）
 

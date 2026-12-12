@@ -33,15 +33,22 @@
 `yolo_python`、`yolo_worker`。解析顺序为配置 → 环境变量 → 包内默认；相对路径以包根为基准。
 
 标定、对准与手型记录随包放在 `models/`（本机专属，三者指纹绑定）；YOLO OBB 检测权重
-为个人模型，暂不放入包内，运行时由 `yolo_python` / `yolo_worker` 指向本机位置——
-见 [`models/README.md`](./models/README.md)。
+（`best.pt`，约 113 MB）不进 git——随本仓 GitHub Release（tag `weights-v1`）分发，
+`scripts/build.sh` 构建时下载到 `models/best.pt` 并校验 SHA256（`D1_YOLO_WEIGHTS_URL`
+可选其他权重）；worker 与检测逻辑随包在 `core/yolo_worker/`；只有推理解释器
+（ultralytics 环境）是本机配置——见 [`models/README.md`](./models/README.md)。
 
 ## 依赖与权限
 
-- Python **3.10**，部署 venv 需 `robonix_api`、YOLO 推理环境等（`pip install -r requirements.txt`；
+全新机器的环境搭建（conda 环境 `d1_edu_env`、pip 依赖和 BeingBeyond SDK wheel）统一在
+部署仓 [robot-beingbeyond-d1_edu](https://github.com/syswonder/robot-beingbeyond-d1_edu)
+完成（见其 README"环境搭建"）；本仓的 `scripts/build.sh` 只负责找到该环境。
+
+- Python **3.10**，部署环境需 `robonix_api`、YOLO 推理环境等（钉版见部署仓的 `requirements.txt`；
   `robonix_api` 来自 `rbnx path robonix-api`）。
 - 通过 Atlas 使用 `beingbeyond/d1_edu` 的 arm、标准 hand 与 camera 原语。
-- `scripts/start.sh` 默认用 `~/d1_edu_deploy/venv-py310/bin/python`，可用 `D1_EDU_PYTHON` 覆盖。
+- `scripts/build.sh` / `start.sh` 默认用 `$HOME/miniconda3/envs/d1_edu_env/bin/python3`，
+  可用 `D1_EDU_PYTHON` 覆盖。
 
 ## 构建与运行
 
@@ -54,7 +61,7 @@ rbnx caps -v | grep cube_grasp
 ## 结构
 
 ```
-package_manifest.yaml   config.spec   requirements.txt   LICENSE
+package_manifest.yaml   config.spec   LICENSE
 CAPABILITY.md   README.md   README_CN.md
 capabilities/            # 本包 6 个工具契约（skill/cube_grasp/*）
 core/                    # vendored 标定与运动学模块（见 core/README.md）

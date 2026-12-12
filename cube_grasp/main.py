@@ -27,9 +27,10 @@ _runtime_guard=threading.Lock()
 _prompt_guard=threading.Lock()
 MOTION={'approach','descend','close','lift','place','release'}
 # Instance config resolved by on_init: config value -> env var -> package default.
-# Relative paths resolve against the package root. The YOLO weights (best.pt and
-# its venv) are a personal model and are NOT part of this package;
-# yolo_python / yolo_worker point at their local machine location.
+# Relative paths resolve against the package root. YOLO weights ship via the
+# release download in scripts/build.sh (models/best.pt); the inference venv
+# (ultralytics/torch) is NOT part of this package — point yolo_python at a
+# Python that has ultralytics installed (env D1_YOLO_PYTHON).
 _DEFAULT_CFG={
     'calib_path':_PKG_ROOT/'models/handeye_calib.npz',
     'alignment_path':_PKG_ROOT/'models/grasp_offsets/20261130_165328_503503.json',
@@ -37,7 +38,8 @@ _DEFAULT_CFG={
     'urdf_path':'',       # env D1_EDU_URDF; must match the deployed arm URDF
     'camera_device':'',   # env D1_CAMERA_DEVICE; must match the calibration record
     'yolo_python':Path.home()/'yolo_obb_demo/venv/bin/python',
-    'yolo_worker':Path.home()/'yolo_obb_demo/offline_detector/yolo_stream_worker.py',
+    'yolo_worker':_PKG_ROOT/'core/yolo_worker/yolo_stream_worker.py',
+    'yolo_weights':_PKG_ROOT/'models/best.pt',
 }
 _cfg={}
 _cfg_lock=threading.Lock()
@@ -60,7 +62,7 @@ def _resolved_config():
             for key, env_key in (('calib_path','D1_EDU_CALIB'),('alignment_path','D1_EDU_ALIGNMENT'),
                                  ('hand_record_path','D1_EDU_HAND_RECORD'),('urdf_path','D1_EDU_URDF'),
                                  ('camera_device','D1_CAMERA_DEVICE'),('yolo_python','D1_YOLO_PYTHON'),
-                                 ('yolo_worker','D1_YOLO_WORKER'))}
+                                 ('yolo_worker','D1_YOLO_WORKER'),('yolo_weights','D1_YOLO_WEIGHTS'))}
 
 @skill.on_init
 def init(cfg):
@@ -77,7 +79,7 @@ def init(cfg):
     for key,env_key in (('calib_path','D1_EDU_CALIB'),('alignment_path','D1_EDU_ALIGNMENT'),
                         ('hand_record_path','D1_EDU_HAND_RECORD'),('urdf_path','D1_EDU_URDF'),
                         ('camera_device','D1_CAMERA_DEVICE'),('yolo_python','D1_YOLO_PYTHON'),
-                        ('yolo_worker','D1_YOLO_WORKER')):
+                        ('yolo_worker','D1_YOLO_WORKER'),('yolo_weights','D1_YOLO_WEIGHTS')):
         resolved[key]=_resolve_path(cfg.get(key),env_key,_DEFAULT_CFG[key])
     with _cfg_lock: _cfg=resolved
     return Ok()
@@ -122,6 +124,7 @@ def _make_backend():
     from cube_grasp.vision.detector import PersistentDetector
     from cube_grasp.robot.rpc_adapter import RpcAdapter
     from cube_grasp.robot.robot_backend import RobotBackend
+    os.environ['D1_YOLO_WEIGHTS']=str(cfg['yolo_weights'])   # worker subprocess reads it
     detector=PersistentDetector(str(cfg['yolo_python']),str(cfg['yolo_worker']))
     return RobotBackend(RpcAdapter(3.),legacy,cfg['calib_path'],
         cfg['alignment_path'],cfg['hand_record_path'],

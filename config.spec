@@ -35,13 +35,17 @@ config:
   camera_device: ""
 
   # string, default: ~/yolo_obb_demo/venv/bin/python (env: D1_YOLO_PYTHON).
-  # Python interpreter of the YOLO inference environment. The YOLO OBB weights
-  # (best.pt and this venv) are a personal model and are NOT shipped with this
-  # package — see models/README.md.
+  # Python interpreter of the YOLO inference environment (needs ultralytics).
+  # This venv is NOT shipped with this package — point it at any Python with
+  # ultralytics installed; see models/README.md.
   yolo_python: ""
 
-  # string, default: ~/yolo_obb_demo/offline_detector/yolo_stream_worker.py
+  # string, default: <package>/core/yolo_worker/yolo_stream_worker.py
   # (env: D1_YOLO_WORKER).
-  # Single-frame YOLO worker script run by yolo_python; it loads best.pt from
-  # its own local machine location.
+  # Single-frame YOLO worker script run by yolo_python; ships with the package.
   yolo_worker: ""
+
+  # string, default: <package>/models/best.pt (env: D1_YOLO_WEIGHTS).
+  # YOLO OBB weights downloaded by scripts/build.sh from this package's GitHub
+  # release; overridable for personal model variants.
+  yolo_weights: ""

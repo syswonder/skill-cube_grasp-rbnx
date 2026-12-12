@@ -43,20 +43,27 @@ Fields, defaults and fallback env vars are in `config.spec`: `calib_path`,
 relative paths anchor on the package root.
 
 The calibration, alignment and hand-pose records ship in `models/` (robot-specific,
-fingerprint-bound); the YOLO OBB detection weights are a personal model and are
-not included in this package — they are pointed to their local machine location
-by `yolo_python` / `yolo_worker` — see
-[`models/README.md`](./models/README.md).
+fingerprint-bound); the YOLO OBB detection weights (`best.pt`, ~113 MB) are NOT
+stored in git — they ship via this repo's GitHub Release (tag `weights-v1`) and
+`scripts/build.sh` downloads them into `models/best.pt` with a SHA256 check
+(`D1_YOLO_WEIGHTS_URL` selects an alternative asset). The worker and detection
+logic ship in `core/yolo_worker/`; only the inference interpreter (ultralytics
+env) is machine-local — see [`models/README.md`](./models/README.md).
 
 ## Dependencies and permissions
 
-- Python **3.10**; the deployment venv needs `robonix_api`, the YOLO inference
-  environment etc. (`pip install -r requirements.txt`; `robonix_api` comes from
+Fresh-machine setup (conda env `d1_edu_env`, pip dependencies and the BeingBeyond SDK
+wheel) is centralized in the deployment repo
+[robot-beingbeyond-d1_edu](https://github.com/syswonder/robot-beingbeyond-d1_edu):
+follow its README (Environment setup); this package's `scripts/build.sh` only locates that env.
+
+- Python **3.10**; the deployment env needs `robonix_api`, the YOLO inference
+  environment etc. (pinned in the deployment repo's `requirements.txt`; `robonix_api` comes from
   `rbnx path robonix-api`).
 - Uses the `beingbeyond/d1_edu` arm, standard hand and camera primitives through
   Atlas.
-- `scripts/start.sh` defaults to `~/d1_edu_deploy/venv-py310/bin/python`;
-  override with `D1_EDU_PYTHON`.
+- `scripts/build.sh` / `start.sh` default to
+  `$HOME/miniconda3/envs/d1_edu_env/bin/python3`; override with `D1_EDU_PYTHON`.
 
 ## Build and run
 
@@ -69,7 +76,7 @@ rbnx caps -v | grep cube_grasp
 ## Layout
 
 ```
-package_manifest.yaml   config.spec   requirements.txt   LICENSE
+package_manifest.yaml   config.spec   LICENSE
 CAPABILITY.md   README.md   README_CN.md
 capabilities/            # the six tool contracts (skill/cube_grasp/*)
 core/                    # vendored calibration & kinematics modules (see core/README.md)

@@ -1,0 +1,6 @@
+# YOLO weights ship via the GitHub release (scripts/build.sh downloads them);
+# never commit the binary.
+models/best.pt
+rbnx-build/
+__pycache__/
+*.pyc
