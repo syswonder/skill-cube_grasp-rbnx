@@ -2,7 +2,7 @@
 
 *[中文版](./README_CN.md)*
 
-`robonix.skill.cube_grasp` — cube grasp-and-place skill for the D1 EDU desktop
+`robonix.skill.beingbeyond.d1_edu.cube_grasp-rbnx` — cube grasp-and-place skill for the D1 EDU desktop
 robot: detect cubes with the head left-eye camera, convert to base-frame
 coordinates through the hand-eye calibration, and drive the D1 head-arm and
 six-axis dexterous hand to **grasp and place cubes** (`grasp_cube` picks the cube up

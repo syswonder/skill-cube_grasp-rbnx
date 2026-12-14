@@ -2,7 +2,7 @@
 
 *[English](./README.md)*
 
-`robonix.skill.cube_grasp` — D1 EDU 桌面机器人的方块抓取与放置技能：用头部左眼相机检测桌面
+`robonix.skill.beingbeyond.d1_edu.cube_grasp-rbnx` — D1 EDU 桌面机器人的方块抓取与放置技能：用头部左眼相机检测桌面
 方块，经标定换算到基座系坐标，驱动 D1 头臂与六轴灵巧手完成方块的抓取与放置
 （`grasp_cube` 一次调用即可抓起并放回原位）。
 技能是纯 Robonix 消费者：经 Atlas 发现原语并走 gRPC 驱动，自身不开串口、CAN 或相机。
