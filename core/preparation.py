@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Offline planning for the original D1 lift-then-rotate preparation.
 Only SDK kinematics are used; this module never constructs a controller.
 """

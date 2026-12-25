@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Live-view window process, started by cube_view.CubeView.
 
 Reads one JSON frame per line from stdin (jpeg base64, cubes, note, fps) and

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """SDK adapter. Constructing EduArm connects hardware; importing does not."""
 import math
 import time

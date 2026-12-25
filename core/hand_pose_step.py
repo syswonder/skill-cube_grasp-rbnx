@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Manual finger steps; no arm or camera access, no automatic hand poses."""
 import json, math, subprocess, sys, termios, tty, time
 from datetime import datetime

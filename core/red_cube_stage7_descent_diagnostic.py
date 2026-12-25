@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Click-to-hover validation for D1 EDU. --dry-run never opens hardware."""
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 import tempfile
 from datetime import datetime
 import subprocess
@@ -145,7 +147,7 @@ def lift_joint_report(before, command, after):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--calib',type=Path,default=ROOT/'handeye_calib.npz',help='Explicit calibration recommended; default selects latest .npz')
-    p.add_argument('--device',default=SERIAL);p.add_argument('--camera',default=CAMERA)
+    p.add_argument('--device',default=SERIAL,required=not SERIAL);p.add_argument('--camera',default=CAMERA,required=not CAMERA)
     p.add_argument('--urdf',type=Path,default=URDF)
     p.add_argument('--z-offset',type=float,default=.10,help='Hover above recorded reference plane, metres (default .05)')
     p.add_argument('--pixel-margin',type=float,default=0.,help='Allow full 640x480 image by default; 0 restores sampled-hull restriction')
@@ -258,7 +260,8 @@ def main(argv=None):
         execute(arm,alignment,update);arm.lock_head()
         if np.max(np.abs(np.rad2deg(arm.head-head)))>1.0:
             raise RuntimeError('Camera head drifted from saved calibration view; refusing click test')
-        live['worker']=subprocess.Popen(['/home/nvidia/yolo_obb_demo/venv/bin/python','-B','/home/nvidia/yolo_obb_demo/offline_detector/yolo_stream_worker.py'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1)
+        worker=[os.environ.get('D1_YOLO_PYTHON') or sys.executable,'-B',str(Path(__file__).resolve().parent/'yolo_worker/yolo_stream_worker.py')]
+        live['worker']=subprocess.Popen(worker,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1)
         live['pool']=ThreadPoolExecutor(max_workers=1)
         print('Ready. Press D to detect a single red cube, inspect cross, then SPACE to hover. W/S/A/D adjust after hover. Q homes. No hand/CAN commands.')
         while True:

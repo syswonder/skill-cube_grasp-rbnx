@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Click-to-hover validation for D1 EDU. --dry-run never opens hardware."""
 import argparse
 import subprocess
@@ -76,7 +77,7 @@ def execute(arm, commands, update):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--calib',type=Path,default=None,help='Explicit calibration recommended; default selects latest .npz')
-    p.add_argument('--device',default=SERIAL);p.add_argument('--camera',default=CAMERA)
+    p.add_argument('--device',default=SERIAL,required=not SERIAL);p.add_argument('--camera',default=CAMERA,required=not CAMERA)
     p.add_argument('--urdf',type=Path,default=URDF)
     p.add_argument('--z-offset',type=float,default=.05,help='Hover above recorded reference plane, metres (default .05)')
     p.add_argument('--pixel-margin',type=float,default=800.,help='Allow full 640x480 image by default; 0 restores sampled-hull restriction')

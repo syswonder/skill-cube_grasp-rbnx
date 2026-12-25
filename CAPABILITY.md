@@ -2,76 +2,76 @@
 description: Detect cubes with the head camera and grasp and place them with the D1 arm and hand; grasp_cube picks the cube up and puts it back at its original position in one call.
 ---
 
-# cube_grasp — 方块检测与抓取（D1 EDU）
+# cube_grasp — cube detection and grasping (D1 EDU)
 
-用头部左眼相机检测桌面方块，经标定换算到基座系坐标，驱动 D1 头臂和六轴灵巧手完成方块的抓取与放置。技能暴露 6 个 MCP 工具，每个工具一个能力契约，直接按工具名调用。
+Detects cubes on the table with the head's left-eye camera, converts them to base-frame coordinates through the calibration, and drives the D1 head-arm and six-axis dexterous hand to grasp and place the cubes. The skill exposes 6 MCP tools, one capability contract per tool, called directly by tool name.
 
-对准参数只在桌面中间一个位置校准过；目标偏离该位置越远，落点偏差越大。抓取前应先用 `detect`/`verify` 复核目标位置，结果不确定时不要执行运动。
+The alignment parameters were calibrated at one position in the middle of the table only; the farther the target is from that position, the larger the placement error. Before grasping, re-check the target position with `detect`/`verify`; do not run any motion when the result is uncertain.
 
-`grasp_cube` / `pick_cube` / `show_cubes` 会自己把头部转到观察视角（刚启动后头部在初始位置，也能直接调用）；`detect` 和 `verify` 不转头，要求头部已在视角内，否则返回 `unknown`（`head outside calibration view`），此时改用 `show_cubes`。
+`grasp_cube` / `pick_cube` / `show_cubes` turn the head to the viewing pose themselves (they can be called right after start-up, while the head is still in its initial pose); `detect` and `verify` do not turn the head and require it to be already within the view, otherwise they return `unknown` (`head outside calibration view`) — use `show_cubes` then.
 
-## 工具一览
+## Tool overview
 
-| 工具 | 作用 | 运动 |
-|---|---|---|
-| `grasp_cube` | 转到观察视角 → 检测 → 抓取 → 放回原位 → 退回，一次完成。**chat 默认入口** | 是（头 + 臂） |
-| `pick_cube` | 抓起并保持 holding，不放下（先转头） | 是 |
-| `place_cube` | 把 `pick_cube` 抓着的方块放回原位并退回，完成后释放设备 | 是 |
-| `detect` | 列出画面里全部方块的位置和朝向 | 否 |
-| `verify` | 重拍一张，判断某位置附近有没有方块 | 否 |
-| `show_cubes` | **"打开摄像头识别方块"用这个**：转到观察视角，在机器人桌面弹出实时画面（相机图像 + 每个方块的框和基座系坐标） | 只有头部转 |
+| Tool         | What it does                                                                                                                                                                               | Motion           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| `grasp_cube` | Turn to the viewing pose → detect → grasp → put back at the original position → retreat, in one call. **Default chat entry**                                                               | Yes (head + arm) |
+| `pick_cube`  | Pick up and stay holding, without putting down (turns the head first)                                                                                                                      | Yes              |
+| `place_cube` | Put the cube held by `pick_cube` back at its original position and retreat; releases the device when done                                                                                  | Yes              |
+| `detect`     | List the position and orientation of every cube in view                                                                                                                                    | No               |
+| `verify`     | Capture again and tell whether a cube is present near a position                                                                                                                           | No               |
+| `show_cubes` | **Use this for "open the camera and recognize the cubes"**: turn to the viewing pose and open a live view on the robot desktop (camera image + each cube's box and base-frame coordinates) | Head only        |
 
-## 请求与响应
+## Requests and responses
 
-每个工具有独立的请求消息；响应统一为：
+Each tool has its own request message; the response is always:
 
-| 响应字段 | 说明 |
-|---|---|
-| `task_id` / `stage` | 任务号与当前阶段（`blocked` 表示该次调用失败） |
-| `result` | `detected` / `verified` / `not_verified` / `complete_unverified` / `viewing` / `unknown` / `unavailable` 等 |
-| `reason` | 结果说明或失败原因 |
-| `detail_json` | JSON：检测列表、候选预览、失败时的实测数据 |
+| Response field      | Meaning                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `task_id` / `stage` | Task number and current stage (`blocked` means the call failed)                                                |
+| `result`            | `detected` / `verified` / `not_verified` / `complete_unverified` / `viewing` / `unknown` / `unavailable`, etc. |
+| `reason`            | Result description or failure reason                                                                           |
+| `detail_json`       | JSON: detection list, candidate preview, measured data on failure                                              |
 
-请求字段：
+Request fields:
 
-| 工具 | 请求字段 |
-|---|---|
-| `grasp_cube` | `task_id` 可留空（自动生成并返回） |
-| `pick_cube` | `task_id` 可留空；需要放回时用返回的 `task_id` 调 `place_cube` |
-| `place_cube` | `task_id` = 该次 pick 返回的任务号 |
-| `detect` / `show_cubes` | 无字段 |
-| `verify` | `position_xy`（"x,y"，基座系米，全角逗号可）、`expect_present`（bool）、`match_radius_m`（可空，默认 0.05） |
+| Tool                    | Request fields                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `grasp_cube`            | `task_id` may be empty (generated and returned automatically)                                                                               |
+| `pick_cube`             | `task_id` may be empty; to put the cube back later, call `place_cube` with the returned `task_id`                                           |
+| `place_cube`            | `task_id` = the task number returned by that pick                                                                                           |
+| `detect` / `show_cubes` | No fields                                                                                                                                   |
+| `verify`                | `position_xy` ("x,y", base-frame metres, a fullwidth comma is accepted), `expect_present` (bool), `match_radius_m` (optional, default 0.05) |
 
-## 各工具说明
+## Tool details
 
-### `grasp_cube` — 一句话抓取（chat 默认用这个）
+### `grasp_cube` — grasp in one call (the default for chat)
 
-**`task_id` 留空，一次调用完成。** 技能自己检测方块、抓起、放回原位、手臂退回抓取前的位置，让出相机视野。
+**Leave `task_id` empty; one call does everything.** The skill detects the cube, picks it up, puts it back at its original position and retreats the arm to where it was before the grasp, clearing the camera view.
 
-调用前确认：
+Confirm before calling:
 
-- 桌面上只有**一个**方块（多于一个会拒绝，不会猜抓哪个）。
-- 手臂可达范围内没有人、没有怕碰的物品——没有碰撞检测。
-- 有人看着机器人。结果 `unknown` 时必须有人到场检查后才能再调用。
+- There is exactly **one** cube on the table (more than one is refused; the skill does not guess which one to grasp).
+- Nobody and nothing that must not be touched is within the arm's reach — there is no collision detection.
+- Someone is watching the robot. When the result is `unknown`, someone must check on site before calling again.
 
-返回：
+Returns:
 
-| `result` | 含义 | 下一步 |
-|---|---|---|
-| `complete_unverified` | 每个阶段都已下发并过了到位检查 | 向用户报告完成；是否真抓牢、真放下未经证实，请用户确认 |
-| `unknown` + `stage=blocked` | 某阶段失败，状态不确定 | **停止，不要再调用任何动作**；把 `reason` 和 `detail_json` 里的 `failure` 原样告诉用户，由人到现场处理 |
-| 其他 `unknown` | 请求被拒绝或出错（见 `reason`，如方块数不对、头部偏离视角） | 把 `reason` 告诉用户；属于现场条件的问题，处理后可重试 |
-| `unavailable` | 技能的设备开关未打开 | 告诉用户需要现场开启 |
+| `result`                    | Meaning                                                                                                | Next step                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete_unverified`       | Every stage was dispatched and passed its arrival check                                                | Report completion to the user; whether the cube was really held and really put back is unverified, so ask the user to confirm                   |
+| `unknown` + `stage=blocked` | A stage failed and the state is uncertain                                                              | **Stop; do not call any motion again**; pass `reason` and the `failure` in `detail_json` to the user unchanged; a person must handle it on site |
+| Other `unknown`             | The request was refused or errored (see `reason`, e.g. wrong number of cubes, head away from the view) | Tell the user the `reason`; when it is a site condition, the call can be retried after fixing it                                                |
+| `unavailable`               | The skill's device switch is off                                                                       | Tell the user it has to be enabled on site                                                                                                      |
 
-### `show_cubes` — 打开摄像头识别方块
+### `show_cubes` — open the camera and recognize the cubes
 
-用户说"打开摄像头识别方块 / 看看方块在哪"时调用。技能先把头部转到观察视角（已在视角内则不转），然后打开实时画面并**立即返回**：`result=viewing`，`detail_json` 是第一帧的检测结果（同 `detect`），另带 `head`（`already at the calibration view` 或 `turned to the calibration view`）和 `note`。
+Call it when the user says "open the camera and recognize the cubes / see where the cubes are". The skill first turns the head to the viewing pose (not when already there), then opens the live view and **returns at once**: `result=viewing`, `detail_json` is the first frame's detection result (same as `detect`), plus `head` (`already at the calibration view` or `turned to the calibration view`) and `note`.
 
-向用户报告：画面已在机器人桌面打开、当前看到几个方块及各自坐标（米，基座系）。**不要在抓取前或抓取中关画面**：抓取全程画面保持打开（它只读相机，不干预运动），用户就在这个窗口里看机械臂靠近、下探、闭手和放回。画面运行期间可以调用 `detect` 和任何抓取动作。头部被转离视角时画面会提示 `head outside calibration view` 且不显示坐标。
+Report to the user: the view is open on the robot desktop, how many cubes are currently seen and each one's coordinates (metres, base frame). **Do not close the view before or during a grasp**: the view stays open for the whole grasp (it only reads the camera and does not interfere with motion), and the user watches the arm approach, descend, close the hand and put back in this window. `detect` and any grasp action can be called while the view is running. When the head is turned away from the view, the view shows `head outside calibration view` and no coordinates.
 
 ### `detect`
 
-只拍一张照片并计算，不动机器人、不取设备锁。返回 `detail_json`：
+Captures one photo and computes only; it moves nothing and takes no device lock. `detail_json`:
 
 ```json
 {"count": 1,
@@ -83,32 +83,32 @@ description: Detect cubes with the head camera and grasp and place them with the
  "frame_time_unix_s": 1760000000.0, "note": "..."}
 ```
 
-- `position_xyz_m`：方块中心在**标定桌面平面**上的基座系坐标（米），z 是桌面高度，不是方块顶面；因为不含高度修正，它比实际抓取点靠后约 2–3 cm。想预判抓取位置用 `pick_cube`/`grasp_cube` 返回预览里的 `hover_xyz_m`。
-- `yaw_deg`：方块棱边相对基座 X 轴的角度（0–90°，正方形每 90° 重复一次）。
-- `yaw_offset_deg`：相对"对准时方块朝向"转了多少度（−45–45°）。手的闭合方向是固定的，这个数越大越可能只夹到棱边；多少度以内可靠尚未测定。
-- 按置信度从高到低排列；没检测到时 `cubes` 为空列表，不报错。
-- 需要头部在标定视角（偏差 ≤1°），否则 `result=unknown`，`reason` 为 `head outside calibration view`。
+- `position_xyz_m`: base-frame coordinates (metres) of the cube centre on the **calibrated table plane**; z is the table height, not the cube's top face. Without the height correction it lies about 2–3 cm farther back than the actual grasp point. To predict the grasp position, use `hover_xyz_m` from the preview returned by `pick_cube`/`grasp_cube`.
+- `yaw_deg`: angle of the cube's edge relative to the base X axis (0–90°; a square repeats every 90°).
+- `yaw_offset_deg`: how far the cube is rotated relative to its orientation at alignment (−45–45°). The hand closes in a fixed direction, so the larger this is, the more likely only an edge is caught; the range that is reliable has not been measured.
+- Sorted by confidence, highest first; when nothing is detected `cubes` is an empty list, not an error.
+- Requires the head to be at the calibration view (deviation ≤1°), otherwise `result=unknown` with the `reason` `head outside calibration view`.
 
 ### `verify`
 
-参数：`position_xy`（基座系 "x,y"，米）、`expect_present`（true = 应该有方块，如放回后；false = 应该没有，如抓走后）、`match_radius_m`（可选，默认 0.05）。重新检测并判断该位置附近有没有方块。只是一张照片的视觉复核，不是抓牢证明，也看不到相机视野之外。
+Parameters: `position_xy` (base-frame "x,y", metres), `expect_present` (true = a cube should be there, e.g. after putting back; false = there should be none, e.g. after picking up), `match_radius_m` (optional, default 0.05). Detects again and tells whether a cube is present near that position. It is a visual re-check of one photo, not proof of a firm grasp, and it cannot see outside the camera view.
 
 ### `pick_cube` / `place_cube`
 
-需要"抓起来先拿着"时用这两个代替 `grasp_cube`：
+Use these two instead of `grasp_cube` when the cube has to be picked up and held first:
 
-1. `pick_cube`（`task_id` 留空）→ 记下返回的 `task_id`。阶段：接近 → 下探 → 闭手 → 抬升。
-2. `place_cube`（用刚才的 `task_id`）→ 放回 → 张手 → 抬升 → 退回。成功后自动断开连接。
+1. `pick_cube` (`task_id` empty) → note the returned `task_id`. Stages: approach → descend → close → lift.
+2. `place_cube` (with that `task_id`) → put back → open hand → lift → retreat. Disconnects automatically on success.
 
-`pick_cube` 之后设备立即释放（调用级锁），会话保留等待 `place_cube`。需要放回时用同一 `task_id` 调 `place_cube`——它只会放回本次 `pick_cube` 记录的位置，不能指定新位置；place 完成或失败后会话结束。再次调用 `pick_cube` 会接管会话（上一个方块可能仍被握着，由调用方决定是否需要先 `place_cube`）。技能进程重启后之前的 pick 会话失效。
+After `pick_cube` the device is released at once (per-call lock) and the session is kept waiting for `place_cube`. To put the cube back, call `place_cube` with the same `task_id` — it only puts the cube back at the position recorded by that `pick_cube` and cannot be given a new position; the session ends when the place completes or fails. Calling `pick_cube` again takes over the session (the previous cube may still be held; the caller decides whether to `place_cube` first). Pick sessions do not survive a restart of the skill process.
 
-## 设备锁与失败
+## Device lock and failures
 
-设备锁是**调用级**的机械臂控制权限：每次运动调用开始时获取，调用结束（成功或失败）立即释放；调用之间不持有。失败时本次响应仍带 `failure` 实测证据，下一次调用可以立即开始——但**先根据失败原因确认现场安全，再决定是否重试**。只有技能进程在执行中崩溃（锁标记残留）才需要现场 `python -m cube_grasp.recover_lock` 人工清除。
+The device lock is a **per-call** arm-control permission: acquired when a motion call starts and released as soon as the call ends (success or failure); it is never held between calls. On failure the response still carries the measured `failure` evidence and the next call can start at once — but **confirm the site is safe from the failure reason before deciding to retry**. Only a skill-process crash mid-call (a leftover lock marker) needs the on-site `python -m cube_grasp.recover_lock`.
 
-## 失败时的实测数据
+## Measured data on failure
 
-任何阶段失败（下发异常或到位检查超时）会使该次调用以 `blocked` 结束，`detail_json` 里带 `failure`：
+A failure at any stage (dispatch exception or arrival-check timeout) ends the call as `blocked`, with a `failure` object in `detail_json`:
 
 ```json
 {"stage": "lift",
@@ -121,29 +121,29 @@ description: Detect cubes with the head camera and grasp and place them with the
          "model_sag_mm": 7.3}}
 ```
 
-`arm` 段（手臂阶段）把实测和该阶段目标放在一起：`position_error_mm` 是手腕离目标多远，`joint_tracking_error_deg` 是每个关节"下发的角度减实测角度"，`model_sag_mm` 是该位置模型估计的下沉量。`hand` 段（`close`/`release` 阶段）是手指实测位置、目标和最大偏差。读不到的项目会写成 `{"error": "..."}`。
+The `arm` section (arm stages) puts the measurements next to that stage's target: `position_error_mm` is how far the wrist is from the target, `joint_tracking_error_deg` is "dispatched angle minus measured angle" per joint, and `model_sag_mm` is the sag the model estimates at that position. The `hand` section (`close`/`release` stages) holds the measured finger positions, the targets and the maximum deviation. Items that cannot be read are written as `{"error": "..."}`.
 
-向用户报告失败时把 `stage`、`position_error_mm` 和 `reason` 一起说出来。
+When reporting a failure, state `stage`, `position_error_mm` and `reason` together.
 
-## 错误与互斥
+## Errors and mutual exclusion
 
-- `task_id` 为空（需要时）、已用过，或与进行中的任务冲突 → 拒绝。
-- 检测到的方块不是恰好一个 → `pick_cube`/`grasp_cube` 拒绝并释放设备，该次任务号作废。
-- 运动调用进行中调用 `detect`/`verify` → 拒绝（`motion task active`）。
-- `pick_cube` 完成后再调 `pick_cube`/`grasp_cube` → 允许，新任务接管旧会话（上一个方块可能仍被握着；如需放回先用旧 `task_id` 调 `place_cube`）。
-- 运动调用执行中停用技能会被拒绝；调用之间停用是允许的。
+- `task_id` empty (where required), already used, or clashing with a running task → refused.
+- The number of detected cubes is not exactly one → `pick_cube`/`grasp_cube` refuse and release the device; that task number is void.
+- Calling `detect`/`verify` while a motion call is running → refused (`motion task active`).
+- Calling `pick_cube`/`grasp_cube` again after a `pick_cube` completed → allowed; the new task takes over the old session (the previous cube may still be held; to put it back first, call `place_cube` with the old `task_id`).
+- Disabling the skill while a motion call is running is refused; disabling between calls is allowed.
 
-## 硬件边界
+## Hardware limits
 
-- **没有通用碰撞检测、桌面净空检测或软件急停。**
-- 当前检测模型只针对红色方块训练；其他颜色的方块不在识别范围内。
-- **下发成功 ≠ 到位；闭手 ≠ 抓牢。** `complete_unverified` 表示逐阶段到位检查通过，抓持与释放本身未经证实。
-- 检测位置在标定采样区外属于外推，精度未知。
-- 头部反馈时间是程序取得反馈的时间；手部反馈可能是缓存的。
-- 技能加载时核对标定、对准偏移与手型记录的指纹，以及部署 URDF 的文件哈希和相机设备路径，不匹配即拒绝。
+- **No general collision detection, table-clearance detection or software e-stop.**
+- The current detection model was trained for red cubes only; cubes of other colours are not recognized.
+- **Dispatched ≠ arrived; hand closed ≠ grasped.** `complete_unverified` means the per-stage arrival checks passed; the holding and the release themselves are unverified.
+- A detection outside the calibrated sample area is an extrapolation with unknown accuracy.
+- Head feedback time is when the program obtained the feedback; hand feedback may be cached.
+- At load the skill checks the fingerprints of the calibration, alignment offset and hand-pose records, and the file hash of the deployed URDF and the camera device path; a mismatch is refused.
 
-前置环境：`D1_GRASP_LIVE=1`（设备总开关）、`D1_EDU_URDF`、`D1_CAMERA_DEVICE` 与部署一致；包内标定 `models/handeye_calib.npz` 及配套对准偏移、手型记录（可用配置或 `D1_EDU_CALIB` 等环境变量覆盖）；YOLO 权重由本包 build.sh 从 GitHub Release 下载到 `models/best.pt`（`D1_YOLO_WEIGHTS` 可覆盖），推理环境需装有 ultralytics（`D1_YOLO_PYTHON` 指定解释器，worker 与检测逻辑已随包 `core/yolo_worker/`）；设备锁 `~/d1_edu_deploy/d1_grasp.lock`。
+Prerequisites: `D1_GRASP_LIVE=1` (device master switch), `D1_EDU_URDF` and `D1_CAMERA_DEVICE` consistent with the deployment; the packaged calibration `models/handeye_calib.npz` with its alignment offset and hand-pose records (overridable through the instance config or env vars such as `D1_EDU_CALIB`); YOLO weights downloaded to `rbnx-build/assets/best.pt` by this package's `scripts/fetch_assets.sh` (`D1_YOLO_WEIGHTS` overrides), and an inference env with ultralytics (`D1_YOLO_PYTHON` selects the interpreter; the worker and detection logic ship in `core/yolo_worker/`); device lock `~/d1_edu_deploy/d1_grasp.lock`.
 
-## 分阶段人工确认流程（仅现场终端，不经 MCP 暴露）
+## Staged manual confirmation flow (local terminal only, not exposed over MCP)
 
-`warmup` → `prepare`（返回候选令牌，确认窗口 ≤20 s）→ `confirm` → `approach` → `descend` → `close` → `lift` → `place` → `release` → `finish`，每步需在技能进程的终端输入 `APPROVE <action>`。Robonix 托管启动的技能进程没有终端，该流程按设计返回 `unavailable`。此流程保持跨步持有设备锁直到 `finish`。
+`warmup` → `prepare` (returns a candidate token, confirmation window ≤20 s) → `confirm` → `approach` → `descend` → `close` → `lift` → `place` → `release` → `finish`; each step needs `APPROVE <action>` typed in the skill process's terminal. A skill process started by Robonix has no terminal, so this flow returns `unavailable` by design. It keeps the device lock across steps until `finish`.

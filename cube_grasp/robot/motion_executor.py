@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Checked path dispatch building block. Not wired to the live skill gate."""
 import math
 import time

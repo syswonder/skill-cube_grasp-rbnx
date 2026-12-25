@@ -34,10 +34,10 @@ config:
   # in the calibration record. Required (config or env); init fails when empty.
   camera_device: ""
 
-  # string, default: ~/yolo_obb_demo/venv/bin/python (env: D1_YOLO_PYTHON).
+  # string, default: <package>/rbnx-build/yolo-venv/bin/python (env: D1_YOLO_PYTHON).
   # Python interpreter of the YOLO inference environment (needs ultralytics).
-  # This venv is NOT shipped with this package — point it at any Python with
-  # ultralytics installed; see models/README.md.
+  # scripts/build.sh creates it; when D1_YOLO_PYTHON is set, that interpreter
+  # is used instead and the packaged one is not built. See models/README.md.
   yolo_python: ""
 
   # string, default: <package>/core/yolo_worker/yolo_stream_worker.py
@@ -45,7 +45,7 @@ config:
   # Single-frame YOLO worker script run by yolo_python; ships with the package.
   yolo_worker: ""
 
-  # string, default: <package>/models/best.pt (env: D1_YOLO_WEIGHTS).
-  # YOLO OBB weights downloaded by scripts/build.sh from this package's GitHub
-  # release; overridable for personal model variants.
+  # string, default: <package>/rbnx-build/assets/best.pt (env: D1_YOLO_WEIGHTS).
+  # YOLO OBB weights downloaded by scripts/fetch_assets.sh from Robonix Hub;
+  # overridable for personal model variants.
   yolo_weights: ""

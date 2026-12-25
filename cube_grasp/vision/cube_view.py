@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Live window on the robot's desktop: the head camera's image with every cube
 outlined and its base-frame position. It only reads the camera; no motion.
 

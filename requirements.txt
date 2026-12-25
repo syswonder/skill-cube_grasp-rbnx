@@ -1,0 +1,16 @@
+# Skill runtime env, created by scripts/build.sh under rbnx-build/venv.
+# grpcio, grpcio-tools and protobuf are the versions the Robonix repo's
+# `rbnx codegen` requires from an interpreter selected with RBNX_CODEGEN_PYTHON;
+# scripts/build.sh hands it this environment. numpy, opencv and everything the
+# SDK needs come from the SDK's own lock file, which scripts/fetch_sdk.sh gets.
+# scipy serves the IK and rotation code in core/; mcp and fastmcp are what
+# robonix-api declares for skills.
+grpcio==1.80.0
+grpcio-tools==1.76.0
+protobuf==6.33.6
+numpy>=1.26,<2
+scipy>=1.15
+opencv-python>=4.10,<5
+PyYAML>=6
+mcp>=1.27,<2
+fastmcp>=3,<5

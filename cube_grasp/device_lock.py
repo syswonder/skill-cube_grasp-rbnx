@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Cooperative exclusive lock with a persistent unresolved-session latch.
 
 It only coordinates programs using this exact file, does not stop motion, and

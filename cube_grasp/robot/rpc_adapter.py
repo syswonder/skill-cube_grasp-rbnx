@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Robonix primitive client. Lazy, session-scoped bindings; never auto-retries."""
 import math,threading
 import grpc

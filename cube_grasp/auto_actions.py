@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Approval-free automatic pick/place sequences over the same checked actions.
 
 Stages are dispatched and arrival-verified exactly like the staged cycle; the

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Candidate and checked action wiring; no provider is constructed here.
 
 This module is not exposed to an active Robonix endpoint. Feedback receipt time

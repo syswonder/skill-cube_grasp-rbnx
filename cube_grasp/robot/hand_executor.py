@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Hand command building block; not wired to a live skill."""
 import math
 import numpy as np
