@@ -104,10 +104,10 @@ def z_compensated(target):
     return shifted
 
 
-def check_pose(actual, goal, position_tolerance=.004):
+def check_pose(actual, goal, position_tolerance=.004, angle_tolerance_deg=3.):
     pos = float(np.linalg.norm(actual[:3,3]-goal[:3,3]))
     angle = Rotation.from_matrix(actual[:3,:3]@goal[:3,:3].T).magnitude()
-    return pos<=position_tolerance and angle<=np.deg2rad(3.)
+    return pos<=position_tolerance and angle<=np.deg2rad(angle_tolerance_deg)
 
 
 def vertical_plan(kin,head,q,start,end,limits):

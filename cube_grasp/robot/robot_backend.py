@@ -16,9 +16,9 @@ from cube_grasp.robot.feedback import wait_arrival
 
 # Operator tuning, applied on top of the recorded alignment, which is left untouched.
 # 2026-12-03: 8 mm to the robot's right (base -Y).
-# 2026-12-25: grasp landed right of and above the cube: 3 cm to the robot's left
-# (base +Y) and 1 cm lower (base -Z).
-GRASP_SHIFT_BASE_M=np.array([0.,0.022])
+# 2026-12-25: 3 cm to the robot's left and 1 cm lower (descent only), then 1.5 cm
+# back to the robot's right after a test: net 1.5 cm left (base +Y), 1 cm lower.
+GRASP_SHIFT_BASE_M=np.array([0.,0.007])
 GRASP_DROP_BASE_M=-0.010
 # Same tuning: thumb opposition (thumb_cmc_yaw) should rotate further inward. The
 # SDK convention is 1 = closed, so inward means a larger value; added to the
@@ -138,9 +138,14 @@ class RobotActions:
         if stage=='place':
             q=self._arm(); actual=self.b.kin.ee_in_base(self.head,q)
             start=self.grasp.copy(); start[2,3]=actual[2,3]-self.b.legacy.motion.sag_z(actual[:3,3],self.b.legacy.FACTOR)
-            if abs(start[2,3]-self.grasp[2,3])>.065 or not self.b.legacy.check_pose(actual,self.b.legacy.z_compensated(start)):
+            # A held cube tilts the wrist slightly more than the 3 deg of a grasp-pose
+            # check; the 4 mm position bound still keeps the arm over the spot.
+            if abs(start[2,3]-self.grasp[2,3])>.065 or not self.b.legacy.check_pose(actual,self.b.legacy.z_compensated(start),angle_tolerance_deg=5.):
                 raise MotionUnknown('return outside vertical envelope')
-            self.place=self.b.legacy.vertical_plan(self.b.kin,self.head,q,start,self.grasp,self.b.limits)
+            # The extra descent is for reaching the cube only: release at the
+            # height the alignment was tuned for, so the hand does not press into the table.
+            release=self.grasp.copy(); release[2,3]-=GRASP_DROP_BASE_M
+            self.place=self.b.legacy.vertical_plan(self.b.kin,self.head,q,start,release,self.b.limits)
             return self._path(self.place)
         if stage=='release': return transition(self.b.adapter,[0.]*6,self.cancelled,self.b.sleep)
         if stage=='retract':
