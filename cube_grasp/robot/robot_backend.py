@@ -26,6 +26,16 @@ THUMB_YAW_INWARD=0.15
 # Axis order: thumb pitch, thumb yaw, index, middle, ring, pinky.
 THUMB_PITCH_INWARD=0.03
 
+def _calibration_urdf(recorded):
+    # The calibration records where its URDF lived when it was fitted. The same
+    # file may be deployed elsewhere, so compare contents; when the recorded
+    # path is gone, that file was the SDK's bundled model.
+    path=Path(recorded)
+    if not path.is_file():
+        from beingbeyond_d1_edu_sdk.urdf_path import get_default_urdf_path
+        path=Path(get_default_urdf_path())
+    return path.read_bytes()
+
 class RobotBackend:
     def __init__(self, adapter, legacy, calib_path, alignment_path, hand_path, urdf, camera, detector,
                  *, deployment_urdf=None, image_max_age_s=20., rpc_phase_timeout_s=30., head_age_s=2., sleep=None):
@@ -36,7 +46,7 @@ class RobotBackend:
         self.cal=legacy.motion.load(Path(calib_path)); meta=self.cal[-1]
         if ((meta.get('eye'),meta.get('width'),meta.get('height'),meta.get('image_geometry')) !=
             ('left',640,480,'raw_left_eye') or meta.get('camera_device')!=camera or
-            Path(meta['urdf']).resolve()!=self.urdf.resolve()):
+            hashlib.sha256(_calibration_urdf(meta['urdf'])).digest()!=hashlib.sha256(self.urdf.read_bytes()).digest()):
             raise ValueError('calibration camera or URDF mismatch')
         deployed=Path(deployment_urdf) if deployment_urdf is not None else self.urdf
         if hashlib.sha256(self.urdf.read_bytes()).digest()!=hashlib.sha256(deployed.read_bytes()).digest():
