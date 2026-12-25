@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Candidate generation with injected RPC and detector; does not issue motion commands."""
 import time
 import numpy as np

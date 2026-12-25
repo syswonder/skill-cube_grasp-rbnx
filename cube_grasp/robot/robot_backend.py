@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Candidate and checked action wiring; no provider is constructed here.
 
 This module is not exposed to an active Robonix endpoint. Feedback receipt time
@@ -13,17 +14,32 @@ from cube_grasp.robot.hand_executor import transition, HandUnknown, AXES
 import hand_pb2
 from cube_grasp.robot.feedback import wait_arrival
 
-# Operator tuning 2026-12-03: grasp landed off-centre, shift 8 mm to the robot's
-# right (base -Y). Applied on top of the recorded alignment, which is left untouched.
-GRASP_SHIFT_BASE_M=np.array([0.,-0.008])
+# Operator tuning, applied on top of the recorded alignment, which is left untouched.
+# 2026-12-03: 8 mm to the robot's right (base -Y).
+# 2026-12-25: 3 cm to the robot's left and 1 cm lower (descent only), then 1.5 cm
+# back to the robot's right and 1 cm left again after tests: net 2.5 cm left
+# (base +Y), 1 cm lower.
+GRASP_SHIFT_BASE_M=np.array([0.,0.017])
+GRASP_DROP_BASE_M=-0.010
 # Same tuning: thumb opposition (thumb_cmc_yaw) should rotate further inward. The
 # SDK convention is 1 = closed, so inward means a larger value; added to the
 # recorded pose (0.70) so both the pre-grasp turn and the closed pose move together.
-THUMB_YAW_INWARD=0.15
+# 2026-12-25: set so the axis target is 0.75 (the 2026-12-03 tuning was 0.15).
+THUMB_YAW_INWARD=0.05
 # Same tuning: the thumb bends further in while index and middle close less by
 # the same amount, which seats the cube differently between thumb and fingers.
 # Axis order: thumb pitch, thumb yaw, index, middle, ring, pinky.
 THUMB_PITCH_INWARD=0.03
+
+def _calibration_urdf(recorded):
+    # The calibration records where its URDF lived when it was fitted. The same
+    # file may be deployed elsewhere, so compare contents; when the recorded
+    # path is gone, that file was the SDK's bundled model.
+    path=Path(recorded)
+    if not path.is_file():
+        from beingbeyond_d1_edu_sdk.urdf_path import get_default_urdf_path
+        path=Path(get_default_urdf_path())
+    return path.read_bytes()
 
 class RobotBackend:
     def __init__(self, adapter, legacy, calib_path, alignment_path, hand_path, urdf, camera, detector,
@@ -35,13 +51,13 @@ class RobotBackend:
         self.cal=legacy.motion.load(Path(calib_path)); meta=self.cal[-1]
         if ((meta.get('eye'),meta.get('width'),meta.get('height'),meta.get('image_geometry')) !=
             ('left',640,480,'raw_left_eye') or meta.get('camera_device')!=camera or
-            Path(meta['urdf']).resolve()!=self.urdf.resolve()):
+            hashlib.sha256(_calibration_urdf(meta['urdf'])).digest()!=hashlib.sha256(self.urdf.read_bytes()).digest()):
             raise ValueError('calibration camera or URDF mismatch')
         deployed=Path(deployment_urdf) if deployment_urdf is not None else self.urdf
         if hashlib.sha256(self.urdf.read_bytes()).digest()!=hashlib.sha256(deployed.read_bytes()).digest():
             raise ValueError('calibration URDF and deployed arm URDF differ')
         pixel,offset,dz=legacy.load_alignment(Path(alignment_path),Path(calib_path))
-        self.alignment=(pixel,offset+GRASP_SHIFT_BASE_M,dz)
+        self.alignment=(pixel,offset+GRASP_SHIFT_BASE_M,dz+GRASP_DROP_BASE_M)
         self.hand_goal=legacy.load_pose(Path(hand_path))
         self.hand_goal[0]+=THUMB_PITCH_INWARD
         self.hand_goal[2]-=THUMB_PITCH_INWARD; self.hand_goal[3]-=THUMB_PITCH_INWARD
@@ -81,7 +97,7 @@ class RobotActions:
         self.head=np.asarray(candidate['head'],float)
         self.hover,self.grasp,self.lift=candidate['poses']
         self.approach,self.down,self.up=candidate['paths']
-        self.place=None; self.last_command=None
+        self.place=None; self.release=None; self.last_command=None
         # Pose held before the approach; 'retract' returns here after placing so
         # the arm clears the head camera's view. It is a feedback (FK) pose.
         self.ready=self.b.kin.ee_in_base(self.head,np.asarray(candidate['arm'],float))
@@ -124,9 +140,14 @@ class RobotActions:
         if stage=='place':
             q=self._arm(); actual=self.b.kin.ee_in_base(self.head,q)
             start=self.grasp.copy(); start[2,3]=actual[2,3]-self.b.legacy.motion.sag_z(actual[:3,3],self.b.legacy.FACTOR)
-            if abs(start[2,3]-self.grasp[2,3])>.065 or not self.b.legacy.check_pose(actual,self.b.legacy.z_compensated(start)):
+            # A held cube tilts the wrist slightly more than the 3 deg of a grasp-pose
+            # check; the 4 mm position bound still keeps the arm over the spot.
+            if abs(start[2,3]-self.grasp[2,3])>.065 or not self.b.legacy.check_pose(actual,self.b.legacy.z_compensated(start),angle_tolerance_deg=5.):
                 raise MotionUnknown('return outside vertical envelope')
-            self.place=self.b.legacy.vertical_plan(self.b.kin,self.head,q,start,self.grasp,self.b.limits)
+            # The extra descent is for reaching the cube only: release at the
+            # height the alignment was tuned for, so the hand does not press into the table.
+            self.release=self.grasp.copy(); self.release[2,3]-=GRASP_DROP_BASE_M
+            self.place=self.b.legacy.vertical_plan(self.b.kin,self.head,q,start,self.release,self.b.limits)
             return self._path(self.place)
         if stage=='release': return transition(self.b.adapter,[0.]*6,self.cancelled,self.b.sleep)
         if stage=='retract':
@@ -145,13 +166,13 @@ class RobotActions:
                 sleep=self.b.sleep,cancelled=self.cancelled)
             return True
         if stage in ('approach','descend','lift','place'):
-            target={'approach':self.hover,'descend':self.grasp,'lift':self.lift,'place':self.grasp}[stage]
+            target={'approach':self.hover,'descend':self.grasp,'lift':self.lift,'place':self.release}[stage]
             # Lift repeatedly hits the 4 mm/2 s gate on this arm even when the
             # lift physically succeeds (vertical feedback undershoots); use the
-            # same 10 mm tolerance as approach and a 6 s window there.
+            # same 10 mm tolerance as approach and a 15 s window there.
             tol=.010 if stage in ('approach','lift') else .004
             wait_arrival(self.b.adapter,self.b.kin,self.head,self.b.legacy.z_compensated(target),
-                timeout_s=6. if stage=='lift' else 2.,pos_tol_m=tol,head_age_s=self.b.head_age,
+                timeout_s=15. if stage=='lift' else 2.,pos_tol_m=tol,head_age_s=self.b.head_age,
                 sleep=self.b.sleep,cancelled=self.cancelled)
             return True
         if stage in ('close','release'):
@@ -176,7 +197,7 @@ class RobotActions:
             measured=self.b.kin.ee_in_base(self.head,q)
             # Same targets as verify(): sag-compensated, except the measured 'ready' pose.
             target={'approach':self.hover,'descend':self.grasp,'lift':self.lift,
-                    'place':self.grasp,'retract':self.ready}[stage]
+                    'place':self.release,'retract':self.ready}[stage]
             if stage!='retract': target=self.b.legacy.z_compensated(target)
             item={'joints_deg':np.rad2deg(q).round(2).tolist(),'speed_deg_s':np.rad2deg(dq).round(2).tolist(),
                   'position_m':measured[:3,3].round(4).tolist(),'target_m':target[:3,3].round(4).tolist(),

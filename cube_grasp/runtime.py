@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Stateful task coordinator. Does not construct an RPC client or start hardware."""
 from dataclasses import asdict
 import secrets

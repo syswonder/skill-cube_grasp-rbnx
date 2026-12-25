@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Single-cycle D1 EDU grasp. By default only preflight, with no devices."""
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -17,8 +19,12 @@ import red_cube_stage7_descent_diagnostic as motion
 from edu_arm import EduArm, model
 from hand_saved_pose_custom import AXES, check_can, desired_pose, load_pose, ramp, values
 
-DEMO = Path.home() / 'yolo_obb_demo'
+# Packaged copies of the records this script defaults to.
+DEMO = Path(__file__).resolve().parent.parent / 'models'
 FACTOR = motion.UPSTREAM_SAG_FACTOR
+# Inference interpreter (needs ultralytics) and the packaged single-frame worker.
+YOLO_PYTHON = os.environ.get('D1_YOLO_PYTHON') or sys.executable
+YOLO_WORKER = Path(__file__).resolve().parent / 'yolo_worker/yolo_stream_worker.py'
 
 
 def load_alignment(path, calib):
@@ -42,8 +48,7 @@ class LiveDetector:
     """Keep the GPU model loaded, with one frame being processed at a time."""
 
     def __init__(self):
-        command = [str(DEMO/'venv/bin/python'), '-B',
-                   str(DEMO/'offline_detector/yolo_stream_worker.py')]
+        command = [YOLO_PYTHON, '-B', str(YOLO_WORKER)]
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
         self.pool = ThreadPoolExecutor(max_workers=1)
@@ -99,10 +104,10 @@ def z_compensated(target):
     return shifted
 
 
-def check_pose(actual, goal, position_tolerance=.004):
+def check_pose(actual, goal, position_tolerance=.004, angle_tolerance_deg=3.):
     pos = float(np.linalg.norm(actual[:3,3]-goal[:3,3]))
     angle = Rotation.from_matrix(actual[:3,:3]@goal[:3,:3].T).magnitude()
-    return pos<=position_tolerance and angle<=np.deg2rad(3.)
+    return pos<=position_tolerance and angle<=np.deg2rad(angle_tolerance_deg)
 
 
 def vertical_plan(kin,head,q,start,end,limits):
@@ -392,7 +397,7 @@ def run_live(args,cal,alignment,hand_goal):
                     continue
                 latest=detector.latest
                 if latest is None or time.monotonic()-latest[0]>2. or len(latest[2])!=1:
-                    print('未检测到一个清晰的红方块，请将方块移到可见位置，等待画面识别后再次按空格。',flush=True)
+                    print('No single clear red cube detected; move the cube into view, wait for a detection and press SPACE again.',flush=True)
                     status='Place one visible red cube | SPACE: retry | Q: home'
                     continue
                 used=True
@@ -409,7 +414,7 @@ def run_live(args,cal,alignment,hand_goal):
                     outside_coverage=message.startswith('Click ') and 'px outside calibration coverage; allowed margin=' in message
                     if not (outside_hull or outside_coverage):
                         raise
-                    print('检测位置超出标定范围，请将方块放到可见且标定覆盖的位置，等待画面识别后再次按空格。',flush=True)
+                    print('Detection outside the calibrated area; move the cube to a visible, calibrated position, wait for a detection and press SPACE again.',flush=True)
                     detector.latest=None
                     used=False
                     status='Move cube into calibration area | SPACE: retry | Q: home'
@@ -470,9 +475,9 @@ def main():
     p.add_argument('--calib',type=Path,default=motion.ROOT/'handeye_calib.npz')
     p.add_argument('--alignment',type=Path,default=DEMO/'grasp_offsets/20261130_165328_503503.json')
     p.add_argument('--hand-record',type=Path,default=DEMO/'hand_pose_records/20261130_144106_345087.json')
-    p.add_argument('--camera',default=motion.CAMERA)
+    p.add_argument('--camera',default=motion.CAMERA,required=not motion.CAMERA)
     p.add_argument('--urdf',type=Path,default=motion.URDF)
-    p.add_argument('--device',default=motion.SERIAL)
+    p.add_argument('--device',default=motion.SERIAL,required=not motion.SERIAL)
     args=p.parse_args()
     cal=motion.load(args.calib)
     meta=cal[-1]

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Single-image YOLO worker adapter; no camera or device control."""
 import base64,json,subprocess
 

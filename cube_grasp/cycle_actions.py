@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Wire checked building blocks; verification is injected and must be real evidence."""
 import numpy as np
 from cube_grasp.robot.motion_executor import execute_path

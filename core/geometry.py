@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Pure computation for D1 EDU planar calibration; no hardware imports."""
 from pathlib import Path
 from datetime import datetime

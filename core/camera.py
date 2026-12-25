@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Fresh left-eye RGB capture, same geometry as the deployed d1_camera.
 This module has no device access until Camera is constructed.
 """

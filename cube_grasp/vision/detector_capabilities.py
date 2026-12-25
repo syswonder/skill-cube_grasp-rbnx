@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Read-only detection capabilities: camera snapshot plus pure compute.
 
 detect_cubes reports every cube seen in the calibrated view with its

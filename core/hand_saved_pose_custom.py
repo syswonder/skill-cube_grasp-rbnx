@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Manually apply recorded grasp pose/open pose; no arm or camera access."""
 import argparse,json,sys,termios,tty,time,select
 from pathlib import Path

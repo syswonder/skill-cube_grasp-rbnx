@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Cube grasp-and-place skill for Robonix chat (cube_grasp).
 
 Six MCP tools: grasp_cube, pick_cube, place_cube, detect, verify and
@@ -28,18 +29,19 @@ _prompt_guard=threading.Lock()
 MOTION={'approach','descend','close','lift','place','release'}
 # Instance config resolved by on_init: config value -> env var -> package default.
 # Relative paths resolve against the package root. YOLO weights ship via the
-# release download in scripts/build.sh (models/best.pt); the inference venv
-# (ultralytics/torch) is NOT part of this package — point yolo_python at a
-# Python that has ultralytics installed (env D1_YOLO_PYTHON).
+# Robonix Hub and scripts/fetch_assets.sh downloads them (rbnx-build/assets/
+# best.pt); the inference env (ultralytics/torch) is created by scripts/build.sh
+# under rbnx-build/yolo-venv — point yolo_python at another Python that has
+# ultralytics installed to override it (env D1_YOLO_PYTHON).
 _DEFAULT_CFG={
     'calib_path':_PKG_ROOT/'models/handeye_calib.npz',
     'alignment_path':_PKG_ROOT/'models/grasp_offsets/20261130_165328_503503.json',
     'hand_record_path':_PKG_ROOT/'models/hand_pose_records/20261130_144106_345087.json',
     'urdf_path':'',       # env D1_EDU_URDF; must match the deployed arm URDF
     'camera_device':'',   # env D1_CAMERA_DEVICE; must match the calibration record
-    'yolo_python':Path.home()/'yolo_obb_demo/venv/bin/python',
+    'yolo_python':_PKG_ROOT/'rbnx-build/yolo-venv/bin/python',
     'yolo_worker':_PKG_ROOT/'core/yolo_worker/yolo_stream_worker.py',
-    'yolo_weights':_PKG_ROOT/'models/best.pt',
+    'yolo_weights':_PKG_ROOT/'rbnx-build/assets/best.pt',
 }
 _cfg={}
 _cfg_lock=threading.Lock()
@@ -86,13 +88,13 @@ def init(cfg):
 
 def _terminal_approve(action, task_id):
     if not sys.stdin.isatty(): return False
-    notes={'warmup':'预热视觉模型，不打开相机','prepare':'确认手为空、机器人已准备且没有其他程序占用；读取相机和状态并规划','confirm':'确认画面和目标','approach':'准备手型并移动到悬停',
-           'descend':'下降到抓取位置','close':'闭手','lift':'允许试抬，不代表抓牢',
-           'place':'确认方块已被抓持，允许放回','release':'确认方块已被桌面托住，允许松手',
-           'finish':'确认设备和物体已安全处置，允许释放协作锁'}
+    notes={'warmup':'Warm up the vision model; the camera is not opened','prepare':'Confirm the hand is empty, the robot is ready and no other program is using it; read the camera and state, then plan','confirm':'Confirm the view and the target','approach':'Prepare the hand pose and move to the hover point',
+           'descend':'Descend to the grasp position','close':'Close the hand','lift':'Allow the trial lift; this does not prove a firm grasp',
+           'place':'Confirm the cube is held; allow putting it back','release':'Confirm the cube is supported by the table; allow opening the hand',
+           'finish':'Confirm devices and objects are safe; allow releasing the collaboration lock'}
     with _prompt_guard:
         print(f'[{task_id}] {notes.get(action,action)}',flush=True)
-        try: return input(f'输入 APPROVE {action} 继续: ').strip()==f'APPROVE {action}'
+        try: return input(f'Type APPROVE {action} to continue: ').strip()==f'APPROVE {action}'
         except (EOFError,KeyboardInterrupt): return False
 
 _LOCK_PATH=Path.home()/'d1_edu_deploy/d1_grasp.lock'
@@ -354,7 +356,8 @@ async def verify(req: Verify_Request) -> Grasp_Response:
     return _copy(await _call('verify',candidate_id=payload))
 
 def _parse_xy(text):
-    parts=[p.strip() for p in str(text or '').replace('，',',').split(',') if p.strip()]
+    # A fullwidth comma (U+FF0C) is accepted as the separator as well.
+    parts=[p.strip() for p in str(text or '').replace('\uff0c',',').split(',') if p.strip()]
     if len(parts)!=2: raise ValueError('position_xy must be "x,y" in base-frame metres')
     x,y=float(parts[0]),float(parts[1])
     import math

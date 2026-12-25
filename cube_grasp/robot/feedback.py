@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Poll arm feedback and compare FK to target; freshness is not proven by SDK."""
 import time
 import numpy as np

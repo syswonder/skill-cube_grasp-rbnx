@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Explicit, non-resuming grasp-cycle controller; not exposed by the skill entry (main)."""
 from dataclasses import dataclass
 import threading

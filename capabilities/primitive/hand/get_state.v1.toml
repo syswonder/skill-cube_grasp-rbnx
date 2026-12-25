@@ -4,7 +4,7 @@
 # counterpart the D1 can actually serve). ok=false with a reason in message when
 # the driver is not ready.
 [contract]
-id      = "robonix/primitive/hand/get_state"
+id      = "robonix/primitive/beingbeyond/d1_edu/hand/get_state"
 version = "1"
 kind    = "primitive"
 idl     = "hand/srv/GetJointState.srv"

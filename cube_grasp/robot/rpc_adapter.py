@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MulanPSL-2.0
 """Robonix primitive client. Lazy, session-scoped bindings; never auto-retries."""
 import math,threading
 import grpc
@@ -5,19 +6,18 @@ from robonix_api import ATLAS
 from robonix_api.atlas_types import LifecycleState, Transport
 import camera_pb2,hand_pb2,d1_edu_arm_pb2,robonix_contracts_pb2_grpc as services
 
-ARM='robonix/primitive/beingbeyond/d1_edu/arm';HAND='robonix/primitive/hand';CAM='robonix/primitive/camera'
+ARM='robonix/primitive/beingbeyond/d1_edu/arm';HAND='robonix/primitive/hand';HAND_STATE='robonix/primitive/beingbeyond/d1_edu/hand';CAM='robonix/primitive/camera'
 SPECS={
  'snapshot':('d1_camera',CAM,camera_pb2,'GetCameraImage','RobonixPrimitiveCameraSnapshotStub'),
  'arm_state':('d1_arm',ARM,d1_edu_arm_pb2,'GetJointState','RobonixPrimitiveBeingbeyondD1EduArmGetStateStub'),
  'head_state':('d1_arm',ARM,d1_edu_arm_pb2,'GetHeadState','RobonixPrimitiveBeingbeyondD1EduArmGetHeadStateStub'),
  'set_head':('d1_arm',ARM,d1_edu_arm_pb2,'SetHead','RobonixPrimitiveBeingbeyondD1EduArmSetHeadStub'),
  'arm_move':('d1_arm',ARM,d1_edu_arm_pb2,'MoveJoint','RobonixPrimitiveBeingbeyondD1EduArmMoveJointStub'),
- 'hand_state':('d1_hand',HAND,hand_pb2,'GetJointState','RobonixPrimitiveHandGetStateStub'),
+ 'hand_state':('d1_hand',HAND_STATE,hand_pb2,'GetJointState','RobonixPrimitiveBeingbeyondD1EduHandGetStateStub'),
  'hand_move':('d1_hand',HAND,hand_pb2,'MoveJoint','RobonixPrimitiveHandMoveJointStub'),
- 'hand_speed':('d1_hand',HAND,hand_pb2,'SetJointSpeedLimits','RobonixPrimitiveHandSetJointSpeedLimitsStub'),
- 'tactile':('d1_hand',HAND,hand_pb2,'GetTactile','RobonixPrimitiveHandGetTactileStub')}
+ 'hand_speed':('d1_hand',HAND,hand_pb2,'SetJointSpeedLimits','RobonixPrimitiveHandSetJointSpeedLimitsStub')}
 CAPABILITIES={'snapshot':'snapshot','arm_state':'get_state','head_state':'get_head_state','set_head':'set_head',
- 'arm_move':'move_joint','hand_state':'get_state','hand_move':'move_joint','hand_speed':'set_joint_speed_limits','tactile':'get_tactile'}
+ 'arm_move':'move_joint','hand_state':'get_state','hand_move':'move_joint','hand_speed':'set_joint_speed_limits'}
 
 class RpcAdapter:
  def __init__(self,timeout_s,*,atlas=ATLAS,wire_factory=grpc.insecure_channel,consumer='d1-cube-skill'):

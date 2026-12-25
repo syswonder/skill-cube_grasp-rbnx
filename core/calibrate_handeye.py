@@ -5,6 +5,7 @@ No hardware is opened unless the explicit live subcommand is selected.
 """
 import argparse
 import json
+import os
 import sys
 import tempfile
 import time
@@ -15,8 +16,9 @@ from geometry import save, load, project, inside
 ROOT = Path(__file__).resolve().parent
 from beingbeyond_d1_edu_sdk.urdf_path import get_default_urdf_path
 URDF = Path(get_default_urdf_path())
-SERIAL = '/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B79016318-if00'
-CAMERA = '/dev/v4l/by-id/usb-SunplusIT_Inc_SPCA2100_PC_Camera-video-index0'
+# Device paths differ per unit: read from the deployment environment, else --device / --camera.
+SERIAL = os.environ.get('D1_ARM_DEVICE', '')
+CAMERA = os.environ.get('D1_CAMERA_DEVICE', '')
 
 
 def write_samples(output, pixels, world, meta):
@@ -207,8 +209,8 @@ def main(argv=None):
     sub = parser.add_subparsers(dest='mode', required=True)
     live = sub.add_parser('live', help='Explicitly connect camera and arm; interactive confirmation required')
     live.add_argument('--keep-current-head', action='store_true', help='Hold measured head angles during arm initialization')
-    live.add_argument('--device', default=SERIAL)
-    live.add_argument('--camera', default=CAMERA)
+    live.add_argument('--device', default=SERIAL, required=not SERIAL)
+    live.add_argument('--camera', default=CAMERA, required=not CAMERA)
     live.add_argument('--urdf', type=Path, default=URDF)
     live.add_argument('--output', type=Path, default=ROOT/'handeye_calib.npz')
     live.add_argument('--reference-offset', type=float, nargs=3, default=[0.,0.,0.], metavar=('X','Y','Z'), help='Reference point offset in EE frame (m); default records EE')

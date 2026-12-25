@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MulanPSL-2.0
 """Offline pixel-to-reference mapping; no camera, SDK controller, or motion."""
 import argparse
 import json
