@@ -14,9 +14,12 @@ from cube_grasp.robot.hand_executor import transition, HandUnknown, AXES
 import hand_pb2
 from cube_grasp.robot.feedback import wait_arrival
 
-# Operator tuning 2026-12-03: grasp landed off-centre, shift 8 mm to the robot's
-# right (base -Y). Applied on top of the recorded alignment, which is left untouched.
-GRASP_SHIFT_BASE_M=np.array([0.,-0.008])
+# Operator tuning, applied on top of the recorded alignment, which is left untouched.
+# 2026-12-03: 8 mm to the robot's right (base -Y).
+# 2026-12-25: grasp landed right of and above the cube: 3 cm to the robot's left
+# (base +Y) and 1 cm lower (base -Z).
+GRASP_SHIFT_BASE_M=np.array([0.,0.022])
+GRASP_DROP_BASE_M=-0.010
 # Same tuning: thumb opposition (thumb_cmc_yaw) should rotate further inward. The
 # SDK convention is 1 = closed, so inward means a larger value; added to the
 # recorded pose (0.70) so both the pre-grasp turn and the closed pose move together.
@@ -52,7 +55,7 @@ class RobotBackend:
         if hashlib.sha256(self.urdf.read_bytes()).digest()!=hashlib.sha256(deployed.read_bytes()).digest():
             raise ValueError('calibration URDF and deployed arm URDF differ')
         pixel,offset,dz=legacy.load_alignment(Path(alignment_path),Path(calib_path))
-        self.alignment=(pixel,offset+GRASP_SHIFT_BASE_M,dz)
+        self.alignment=(pixel,offset+GRASP_SHIFT_BASE_M,dz+GRASP_DROP_BASE_M)
         self.hand_goal=legacy.load_pose(Path(hand_path))
         self.hand_goal[0]+=THUMB_PITCH_INWARD
         self.hand_goal[2]-=THUMB_PITCH_INWARD; self.hand_goal[3]-=THUMB_PITCH_INWARD
